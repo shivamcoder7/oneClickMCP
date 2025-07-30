@@ -95,52 +95,80 @@ export default function TemplateGallery({ templates, onTemplateSelect, onNewServ
             </div>
             
             <div className="card-content">
-              <div className="space-y-4">
-                {/* Tools preview */}
-                {template.config.tools.length > 0 && (
-                  <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Tools ({template.config.tools.length})</h4>
-                    <div className="space-y-1">
-                      {template.config.tools.slice(0, 3).map((tool, idx) => (
-                        <div key={idx} className="text-sm text-gray-600 flex items-center">
-                          <span className="w-2 h-2 bg-primary-400 rounded-full mr-2" />
-                          {tool.name}
-                        </div>
-                      ))}
-                      {template.config.tools.length > 3 && (
-                        <div className="text-sm text-gray-500">
-                          +{template.config.tools.length - 3} more
-                        </div>
-                      )}
+              <div className="space-y-6">
+                {/* Feature highlights */}
+                <div className="grid grid-cols-2 gap-4">
+                  {template.config.tools.length > 0 && (
+                    <div className="bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl p-4">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <span className="text-primary-600">🔧</span>
+                        <h4 className="font-semibold text-primary-900">Tools</h4>
+                      </div>
+                      <div className="text-sm text-primary-700 font-medium">
+                        {template.config.tools.length} available
+                      </div>
+                      <div className="mt-2 space-y-1">
+                        {template.config.tools.slice(0, 2).map((tool, idx) => (
+                          <div key={idx} className="text-xs text-primary-600 flex items-center">
+                            <span className="w-1.5 h-1.5 bg-primary-400 rounded-full mr-2" />
+                            {tool.name}
+                          </div>
+                        ))}
+                        {template.config.tools.length > 2 && (
+                          <div className="text-xs text-primary-500 italic">
+                            +{template.config.tools.length - 2} more tools
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Resources preview */}
-                {template.config.resources?.length > 0 && (
-                  <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Resources ({template.config.resources.length})</h4>
-                    <div className="text-sm text-gray-600">
-                      {template.config.resources.slice(0, 2).map(r => r.name).join(', ')}
-                      {template.config.resources.length > 2 && ` +${template.config.resources.length - 2} more`}
+                  {template.config.resources?.length > 0 && (
+                    <div className="bg-gradient-to-br from-accent-50 to-accent-100 rounded-xl p-4">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <span className="text-accent-600">📁</span>
+                        <h4 className="font-semibold text-accent-900">Resources</h4>
+                      </div>
+                      <div className="text-sm text-accent-700 font-medium">
+                        {template.config.resources.length} configured
+                      </div>
+                      <div className="mt-2 text-xs text-accent-600">
+                        {template.config.resources.slice(0, 2).map(r => r.name).join(', ')}
+                        {template.config.resources.length > 2 && ` +${template.config.resources.length - 2}`}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Environment variables */}
-                {Object.keys(template.config.environment).length > 0 && (
-                  <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Environment</h4>
-                    <div className="text-sm text-gray-600">
-                      {Object.keys(template.config.environment).slice(0, 2).join(', ')}
-                      {Object.keys(template.config.environment).length > 2 && 
-                        ` +${Object.keys(template.config.environment).length - 2} more`}
+                  {template.config.prompts?.length > 0 && (
+                    <div className="bg-gradient-to-br from-success-50 to-success-100 rounded-xl p-4">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <span className="text-success-600">💬</span>
+                        <h4 className="font-semibold text-success-900">Prompts</h4>
+                      </div>
+                      <div className="text-sm text-success-700 font-medium">
+                        {template.config.prompts.length} ready
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <button className="w-full btn btn-primary mt-4">
-                  Use Template
+                  {Object.keys(template.config.environment).length > 0 && (
+                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-4">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <span className="text-gray-600">⚙️</span>
+                        <h4 className="font-semibold text-gray-900">Environment</h4>
+                      </div>
+                      <div className="text-sm text-gray-700 font-medium">
+                        {Object.keys(template.config.environment).length} variables
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <button className="w-full btn btn-primary py-3 text-base font-bold group-hover:btn-accent transition-all duration-300">
+                  <span className="flex items-center justify-center space-x-2">
+                    <span>🚀</span>
+                    <span>Use This Template</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -150,16 +178,26 @@ export default function TemplateGallery({ templates, onTemplateSelect, onNewServ
 
       {/* Empty state */}
       {templates.length === 0 && (
-        <div className="text-center py-12">
-          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+        <div className="text-center py-16">
+          <div className="relative mx-auto mb-8">
+            <div className="w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-3xl flex items-center justify-center mx-auto shadow-lg">
+              <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div className="absolute top-0 right-0 w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center animate-bounce-gentle">
+              <span className="text-sm">✨</span>
+            </div>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No templates available</h3>
-          <p className="text-gray-600 mb-4">Start by creating a new MCP server from scratch.</p>
-          <button onClick={onNewServer} className="btn btn-primary">
-            Create New Server
+          <h3 className="text-2xl font-bold gradient-text mb-4">No Templates Yet</h3>
+          <p className="text-gray-600 text-lg mb-8 max-w-md mx-auto leading-relaxed">
+            Looks like we're starting fresh! No worries – let's create something amazing from scratch.
+          </p>
+          <button onClick={onNewServer} className="btn btn-accent px-8 py-4 text-lg font-bold">
+            <span className="flex items-center space-x-2">
+              <span>🎨</span>
+              <span>Create Your First Server</span>
+            </span>
           </button>
         </div>
       )}
