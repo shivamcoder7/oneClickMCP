@@ -52,55 +52,68 @@ function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner />
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <LoadingSpinner />
+          <p className="mt-4 text-gray-600 animate-pulse">Loading templates...</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <Header />
       
       <main className="container mx-auto px-4 py-8">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           {/* Navigation */}
-          <div className="flex space-x-1 mb-8">
-            <button
-              onClick={() => setActiveTab('templates')}
-              className={`px-6 py-3 rounded-lg font-medium transition-colors ${
-                activeTab === 'templates'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              Template Gallery
-            </button>
-            <button
-              onClick={() => setActiveTab('builder')}
-              className={`px-6 py-3 rounded-lg font-medium transition-colors ${
-                activeTab === 'builder'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              Server Builder
-            </button>
+          <div className="flex justify-center mb-12">
+            <div className="inline-flex bg-white/80 backdrop-blur-sm rounded-2xl p-1.5 shadow-lg border border-gray-200/50">
+              <button
+                onClick={() => setActiveTab('templates')}
+                className={`px-8 py-3 rounded-xl font-semibold transition-all duration-200 ${
+                  activeTab === 'templates'
+                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg shadow-primary-500/25'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
+                }`}
+              >
+                <span className="flex items-center space-x-2">
+                  <span>🎨</span>
+                  <span>Template Gallery</span>
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveTab('builder')}
+                className={`px-8 py-3 rounded-xl font-semibold transition-all duration-200 ${
+                  activeTab === 'builder'
+                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg shadow-primary-500/25'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
+                }`}
+              >
+                <span className="flex items-center space-x-2">
+                  <span>🔧</span>
+                  <span>Server Builder</span>
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Content */}
-          {activeTab === 'templates' ? (
-            <TemplateGallery
-              templates={templates}
-              onTemplateSelect={handleTemplateSelect}
-              onNewServer={handleNewServer}
-            />
-          ) : (
-            <ServerBuilder
-              config={config}
-              onChange={setConfig}
-            />
-          )}
+          <div className="animate-fade-in">
+            {activeTab === 'templates' ? (
+              <TemplateGallery
+                templates={templates}
+                onTemplateSelect={handleTemplateSelect}
+                onNewServer={handleNewServer}
+              />
+            ) : (
+              <ServerBuilder
+                config={config}
+                onChange={setConfig}
+              />
+            )}
+          </div>
         </div>
       </main>
     </div>

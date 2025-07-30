@@ -9,60 +9,87 @@ interface TemplateGalleryProps {
 
 export default function TemplateGallery({ templates, onTemplateSelect, onNewServer }: TemplateGalleryProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {/* Header */}
-      <div className="text-center">
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">
-          Choose a Template
+      <div className="section-header">
+        <h2 className="section-title">
+          Choose Your Starting Point
         </h2>
-        <p className="text-gray-600 max-w-2xl mx-auto">
-          Start with a pre-built template or create your own MCP server from scratch.
-          Templates include common patterns and best practices.
+        <p className="section-subtitle">
+          Jump-start your MCP server development with our carefully crafted templates, 
+          or build something completely unique from the ground up. Each template includes 
+          best practices and proven patterns. 🚀
         </p>
       </div>
 
       {/* Quick Start */}
-      <div className="bg-gradient-to-r from-primary-50 to-blue-50 rounded-xl p-8 border border-primary-100">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-              Create from Scratch
-            </h3>
-            <p className="text-gray-600">
-              Build a custom MCP server with your own tools and configuration
-            </p>
+      <div className="relative overflow-hidden">
+        <div className="card-elevated p-8 animated-border">
+          <div className="relative z-10">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+              <div className="text-center lg:text-left">
+                <div className="flex items-center justify-center lg:justify-start space-x-3 mb-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-accent-500 to-accent-600 rounded-2xl flex items-center justify-center">
+                    <span className="text-2xl">⚡</span>
+                  </div>
+                  <h3 className="text-2xl font-bold gradient-text">
+                    Create from Scratch
+                  </h3>
+                </div>
+                <p className="text-gray-600 text-lg leading-relaxed max-w-lg">
+                  Unleash your creativity! Build a completely custom MCP server 
+                  with your own tools, resources, and configuration.
+                </p>
+              </div>
+              <button
+                onClick={onNewServer}
+                className="btn btn-accent px-8 py-4 text-lg font-bold"
+              >
+                <span className="flex items-center space-x-2">
+                  <span>🎯</span>
+                  <span>Start Building</span>
+                </span>
+              </button>
+            </div>
           </div>
-          <button
-            onClick={onNewServer}
-            className="btn btn-primary px-6 py-3"
-          >
-            Start Building
-          </button>
         </div>
       </div>
 
       {/* Templates Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {templates.map((template) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+        {templates.map((template, index) => (
           <div
             key={template.id}
-            className="card hover:shadow-lg transition-shadow cursor-pointer"
+            className="group card-elevated hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:-translate-y-2 animate-slide-up"
+            style={{ animationDelay: `${index * 100}ms` }}
             onClick={() => onTemplateSelect(template)}
           >
-            <div className="card-header">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="card-title text-lg">{template.name}</h3>
-                  <p className="text-gray-600 mt-2">{template.description}</p>
+            <div className="card-header relative">
+              <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-primary-500/10 to-accent-500/10 rounded-bl-3xl"></div>
+              <div className="relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex-1">
+                    <h3 className="card-title text-xl mb-3 group-hover:gradient-text transition-all duration-300">
+                      {template.name}
+                    </h3>
+                    <p className="text-gray-600 leading-relaxed">{template.description}</p>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                <div className="flex items-center justify-between">
+                  <span className={`inline-flex items-center px-3 py-1.5 rounded-xl text-sm font-semibold ${
                     template.config.runtime === 'cloudflare-worker' 
-                      ? 'bg-orange-100 text-orange-800'
-                      : 'bg-green-100 text-green-800'
+                      ? 'bg-gradient-to-r from-orange-100 to-orange-200 text-orange-800'
+                      : 'bg-gradient-to-r from-success-100 to-success-200 text-success-800'
                   }`}>
+                    <span className="mr-1">
+                      {template.config.runtime === 'cloudflare-worker' ? '☁️' : '🟢'}
+                    </span>
                     {template.config.runtime === 'cloudflare-worker' ? 'Worker' : 'Node.js'}
                   </span>
+                  <div className="flex items-center space-x-1 text-xs text-gray-500">
+                    <span>⚡</span>
+                    <span>{template.config.tools.length + template.config.resources.length}</span>
+                  </div>
                 </div>
               </div>
             </div>
