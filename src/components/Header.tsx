@@ -13,7 +13,7 @@ export default function Header() {
               <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-success-500 rounded-full border-2 border-white animate-bounce-gentle"></div>
             </div>
             <div>
-              <h1 className="text-3xl font-bold gradient-text">OneClick MCP</h1>
+              <h1 className="text-3xl font-bold gradient-text">KAIros OneClick MCP</h1>
               <p className="text-gray-600 font-medium">Create MCP servers instantly with style ✨</p>
             </div>
           </div>
