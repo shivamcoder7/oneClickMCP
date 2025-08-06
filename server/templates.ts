@@ -234,114 +234,104 @@ main().catch((error) => {
 })
 `
 
-// Cloudflare Worker Template
-export const cloudflareWorkerTemplate = `import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js'
-import {
-  CallToolRequestSchema,
-  ErrorCode,
-  ListToolsRequestSchema,
-  McpError,
-} from '@modelcontextprotocol/sdk/types.js'
+// Cloudflare Worker Template using workers-mcp
+export const cloudflareWorkerTemplate = `import { ProxyToSelf, Tool } from 'workers-mcp'
 
-const server = new Server(
-  {
-    name: '{{name}}',
-    version: '{{version}}',
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-)
+interface Env {
+  {{#if hasAI}}
+  AI: Ai
+  {{/if}}
+  {{#each environment}}
+  {{@key}}: string
+  {{/each}}
+}
 
-// Tool handlers (same as Node.js template but adapted for Workers)
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {{#each tools}}
-      {
-        name: '{{name}}',
+{{#each tools}}
+const {{camelCase name}}: Tool = {
+  name: '{{name}}',
+  description: '{{description}}',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      {{#each parameters}}
+      {{name}}: {
+        type: '{{type}}',
         description: '{{description}}',
-        inputSchema: {
-          type: 'object',
-          properties: {
-            {{#each parameters}}
-            {{name}}: {
-              type: '{{type}}',
-              description: '{{description}}',
-            },
-            {{/each}}
-          },
-          required: [{{#each parameters}}{{#if required}}'{{name}}'{{#unless @last}},{{/unless}}{{/if}}{{/each}}],
-        },
+        {{#if default}}default: {{json default}},{{/if}}
       },
       {{/each}}
-    ],
-  }
-})
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  const { name, arguments: args } = request.params
-
-  switch (name) {
-    {{#each tools}}
-    case '{{name}}':
-      try {
-        {{#if apiEndpoint}}
-        const response = await fetch('{{apiEndpoint}}', {
-          method: '{{apiMethod}}',
-          headers: {
-            'Content-Type': 'application/json',
-            {{#each apiHeaders}}
-            '{{@key}}': '{{this}}',
-            {{/each}}
-          },
-          body: JSON.stringify(args),
-        })
-        
-        const result = await response.json()
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(result, null, 2),
-            },
-          ],
-        }
-        {{else}}
-        {{{implementation}}}
-        {{/if}}
-      } catch (error) {
-        throw new McpError(
-          ErrorCode.InternalError,
-          \`Error executing {{name}}: \${error.message}\`
-        )
+    },
+    required: [{{#each parameters}}{{#if required}}'{{name}}'{{#unless @last}},{{/unless}}{{/if}}{{/each}}],
+  },
+  handler: async (args: any, env: Env) => {
+    try {
+      {{#if apiEndpoint}}
+      // API-based tool implementation
+      const response = await fetch('{{apiEndpoint}}', {
+        method: '{{apiMethod}}',
+        headers: {
+          'Content-Type': 'application/json',
+          {{#each apiHeaders}}
+          '{{@key}}': '{{this}}',
+          {{/each}}
+        },
+        body: JSON.stringify(args),
+      })
+      
+      if (!response.ok) {
+        throw new Error(\`API request failed: \${response.statusText}\`)
       }
-    {{/each}}
-    
-    default:
-      throw new McpError(
-        ErrorCode.MethodNotFound,
-        \`Unknown tool: \${name}\`
-      )
-  }
-})
+      
+      const result = await response.json()
+      return [
+        {
+          type: 'text',
+          text: JSON.stringify(result, null, 2),
+        },
+      ]
+      {{else if hasAI}}
+      // AI-powered tool implementation
+      const prompt = \`Execute {{name}} with parameters: \${JSON.stringify(args)}\`
+      
+      const response = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+        messages: [
+          { role: 'user', content: prompt }
+        ]
+      })
+      
+      return [
+        {
+          type: 'text',
+          text: response.response || 'AI processing completed',
+        },
+      ]
+      {{else}}
+      // Custom implementation
+      {{{implementation}}}
+      {{/if}}
+    } catch (error) {
+      throw new Error(\`Error executing {{name}}: \${error instanceof Error ? error.message : String(error)}\`)
+    }
+  },
+}
+
+{{/each}}
+
+const tools = [
+  {{#each tools}}
+  {{camelCase name}},
+  {{/each}}
+]
 
 export default {
-  async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url)
-    
-    if (url.pathname === '/sse') {
-      const transport = new SSEServerTransport('/message', request)
-      await server.connect(transport)
-      return transport.response
-    }
-    
-    return new Response('{{name}} MCP Server', {
-      headers: { 'Content-Type': 'text/plain' },
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const proxy = new ProxyToSelf({
+      name: '{{name}}',
+      version: '{{version}}',
+      tools,
     })
+
+    return proxy.fetch(request, env)
   },
 }
 `
@@ -373,7 +363,13 @@ export const nodePackageTemplate = {
 // Wrangler config for Cloudflare Workers
 export const wranglerConfigTemplate = `name = "{{name}}"
 main = "src/index.ts"
-compatibility_date = "2024-01-01"
+compatibility_date = "2024-12-18"
+node_compat = true
+
+{{#if hasAI}}
+[[ai]]
+binding = "AI"
+{{/if}}
 
 [vars]
 {{#each environment}}
@@ -381,10 +377,156 @@ compatibility_date = "2024-01-01"
 {{/each}}
 `
 
+// Cloudflare Worker Template with Authentication
+export const cloudflareWorkerAuthTemplate = `import { ProxyToSelf, Tool } from 'workers-mcp'
+import { GoogleHandler } from './auth/google-handler'
+import { GitHubHandler } from './auth/github-handler'
+
+interface Env {
+  {{#if hasAI}}
+  AI: Ai
+  {{/if}}
+  GOOGLE_CLIENT_ID: string
+  GOOGLE_CLIENT_SECRET: string
+  GITHUB_CLIENT_ID: string
+  GITHUB_CLIENT_SECRET: string
+  {{#each environment}}
+  {{@key}}: string
+  {{/each}}
+}
+
+{{#each tools}}
+const {{camelCase name}}: Tool = {
+  name: '{{name}}',
+  description: '{{description}}',
+  requiresAuth: {{requiresAuth}},
+  inputSchema: {
+    type: 'object',
+    properties: {
+      {{#each parameters}}
+      {{name}}: {
+        type: '{{type}}',
+        description: '{{description}}',
+        {{#if default}}default: {{json default}},{{/if}}
+      },
+      {{/each}}
+    },
+    required: [{{#each parameters}}{{#if required}}'{{name}}'{{#unless @last}},{{/unless}}{{/if}}{{/each}}],
+  },
+  handler: async (args: any, env: Env, user?: any) => {
+    {{#if requiresAuth}}
+    if (!user) {
+      throw new Error('Authentication required for this tool')
+    }
+    {{/if}}
+    
+    try {
+      {{#if apiEndpoint}}
+      // API-based tool implementation
+      const response = await fetch('{{apiEndpoint}}', {
+        method: '{{apiMethod}}',
+        headers: {
+          'Content-Type': 'application/json',
+          {{#if requiresAuth}}
+          'Authorization': \`Bearer \${user.accessToken}\`,
+          {{/if}}
+          {{#each apiHeaders}}
+          '{{@key}}': '{{this}}',
+          {{/each}}
+        },
+        body: JSON.stringify(args),
+      })
+      
+      if (!response.ok) {
+        throw new Error(\`API request failed: \${response.statusText}\`)
+      }
+      
+      const result = await response.json()
+      return [
+        {
+          type: 'text',
+          text: JSON.stringify(result, null, 2),
+        },
+      ]
+      {{else if hasAI}}
+      // AI-powered tool implementation
+      const prompt = \`Execute {{name}} with parameters: \${JSON.stringify(args)}\`
+      
+      const response = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+        messages: [
+          { role: 'user', content: prompt }
+        ]
+      })
+      
+      return [
+        {
+          type: 'text',
+          text: response.response || 'AI processing completed',
+        },
+      ]
+      {{else}}
+      // Custom implementation
+      {{{implementation}}}
+      {{/if}}
+    } catch (error) {
+      throw new Error(\`Error executing {{name}}: \${error instanceof Error ? error.message : String(error)}\`)
+    }
+  },
+}
+
+{{/each}}
+
+const tools = [
+  {{#each tools}}
+  {{camelCase name}},
+  {{/each}}
+]
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url)
+    
+    // Handle OAuth callbacks
+    if (url.pathname === '/auth/google/callback') {
+      const handler = new GoogleHandler(env)
+      return handler.handleCallback(request)
+    }
+    
+    if (url.pathname === '/auth/github/callback') {
+      const handler = new GitHubHandler(env)
+      return handler.handleCallback(request)
+    }
+    
+    const proxy = new ProxyToSelf({
+      name: '{{name}}',
+      version: '{{version}}',
+      tools,
+      authProviders: {
+        google: {
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+          redirectUri: \`\${url.origin}/auth/google/callback\`,
+        },
+        github: {
+          clientId: env.GITHUB_CLIENT_ID,
+          clientSecret: env.GITHUB_CLIENT_SECRET,
+          redirectUri: \`\${url.origin}/auth/github/callback\`,
+        },
+      },
+    })
+
+    return proxy.fetch(request, env)
+  },
+}`
+
 export function generateMCPServer(config: MCPServerConfig) {
   // Register Handlebars helpers
   Handlebars.registerHelper('json', function(context) {
     return JSON.stringify(context)
+  })
+  
+  Handlebars.registerHelper('camelCase', function(str: string) {
+    return str.replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase())
   })
 
   const template = config.runtime === 'cloudflare-worker' 
@@ -408,16 +550,17 @@ export function generateMCPServer(config: MCPServerConfig) {
       main: 'src/index.ts',
       scripts: {
         dev: 'wrangler dev',
-        deploy: 'wrangler deploy',
+        deploy: 'workers-mcp docgen src/index.ts && wrangler deploy',
+        start: 'wrangler dev',
       },
       dependencies: {
-        '@modelcontextprotocol/sdk': '^0.5.0',
+        'workers-mcp': '^0.0.10',
         ...config.dependencies,
       },
       devDependencies: {
         '@cloudflare/workers-types': '^4.0.0',
-        wrangler: '^3.0.0',
-        typescript: '^5.0.0',
+        wrangler: '^3.60.3',
+        typescript: '^5.5.2',
       },
     }
 
